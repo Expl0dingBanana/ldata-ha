@@ -7,8 +7,8 @@ import logging
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import DOMAIN, LOGGER_NAME
-from .ldata_service import LDATAService
+from .const import DOMAIN, LOGGER_NAME, THREE_PHASE, THREE_PHASE_DEFAULT
+from aioldata import LDATAConnector
 
 _LOGGER = logging.getLogger(LOGGER_NAME)
 
@@ -22,7 +22,10 @@ class LDATAUpdateCoordinator(DataUpdateCoordinator):
         """Initialize the coordinator and set up the Controller object."""
         self._hass = hass
         self.user = user
-        self._service = LDATAService(user, password, entry)
+        three_phase = entry.options.get(
+            THREE_PHASE, entry.data.get(THREE_PHASE, THREE_PHASE_DEFAULT)
+        )
+        self._service = LDATAConnector(user, password, three_phase=three_phase)
         self._available = True
 
         super().__init__(
@@ -37,9 +40,7 @@ class LDATAUpdateCoordinator(DataUpdateCoordinator):
         returnData = None
         try:
             async with asyncio.timeout(30):
-                returnData = await self._hass.async_add_executor_job(
-                    self._service.status  # Fetch new status
-                )
+                returnData = await self._service.status()
         except Exception as ex:
             self._available = False  # Mark as unavailable
             _LOGGER.warning(
@@ -51,6 +52,6 @@ class LDATAUpdateCoordinator(DataUpdateCoordinator):
         return returnData
 
     @property
-    def service(self) -> LDATAService:
+    def service(self) -> LDATAConnector:
         """Return the LDATA service."""
         return self._service

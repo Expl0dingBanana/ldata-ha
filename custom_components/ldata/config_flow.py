@@ -23,7 +23,7 @@ from .const import (
     UPDATE_INTERVAL,
     UPDATE_INTERVAL_DEFAULT,
 )
-from .ldata_service import LDATAService
+from aioldata import LDATAConnector
 
 _LOGGER = logging.getLogger(LOGGER_NAME)
 
@@ -43,10 +43,10 @@ async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str,
     Data has the keys from DATA_SCHEMA with values provided by the user.
     """
 
-    service = LDATAService(data[CONF_USERNAME], data[CONF_PASSWORD], data[THREE_PHASE])
+    service = LDATAConnector(data[CONF_USERNAME], data[CONF_PASSWORD], data[THREE_PHASE])
 
     try:
-        result = await hass.async_add_executor_job(service.auth)
+        result = await service.residental_account_id()
     except Exception as ex:
         raise InvalidAuth from ex
 
